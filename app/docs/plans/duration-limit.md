@@ -1,0 +1,8 @@
+# Plan: Giới hạn thời lượng theo phòng
+
+| Task | File sẽ sửa | Kết quả mong đợi | Cách kiểm |
+|---|---|---|---|
+| 1 | `server/duration.js` | Cập nhật `checkDuration(startTime, endTime, roomName)`: tối thiểu 15 phút cho mọi phòng; `Phòng Mai` tối đa 240 phút (4 giờ), các phòng khác tối đa 120 phút (2 giờ); thông báo lỗi ghi rõ giới hạn theo phòng. | Gọi thử `checkDuration` với 14, 15, 120, 121 phút (Phòng Sen) và 240, 241 phút (Phòng Mai). |
+| 2 | `server/index.js` (`POST /api/bookings`) | Truy vấn phòng theo `roomId` (từ chối `400` nếu không tồn tại phòng) và gọi `checkDuration(startTime, endTime, room.name)` trước khi kiểm tra trùng giờ và lưu. | Đặt mới Phòng Mai 4 giờ (`08:00–12:00`) -> `201`; 4 giờ 1 phút -> `400`; Phòng Sen 2 giờ -> `201`; 2 giờ 1 phút -> `400`; 14 phút -> `400`. |
+| 3 | `server/index.js` (`PATCH /api/bookings/:id/reschedule`) — **Sửa lỗi không đạt ở Bước 1** | Truy vấn kèm tên phòng của lịch đang sửa (`JOIN rooms r ON r.id = b.room_id`) và gọi `checkDuration(startTime, endTime, existing.roomName)` trước khi kiểm trùng giờ và cập nhật DB; từ chối `400` nếu vượt giới hạn và giữ nguyên lịch cũ. | Đổi giờ lịch Phòng Sen thành `09:00–11:01` (2 giờ 1 phút) -> `400`, kiểm DB thấy lịch cũ còn nguyên; đổi giờ lịch Phòng Mai thành `08:00–12:00` (4 giờ) -> `200`, thành `08:00–12:01` -> `400`. |
+| 4 | Không sửa dữ liệu lịch cũ (`server/db.js` giữ nguyên); kiểm `src/BookingForm.jsx`, `src/MyBookings.jsx` | Lịch dài đã đặt từ trước vẫn giữ nguyên trong DB & hiển thị trên UI; UI hiển thị `result.error` khi server từ chối; build sạch. | Kiểm tra dữ liệu DB sau khi sửa server (lịch cũ vẫn còn) và chạy `npm.cmd run build`. |
